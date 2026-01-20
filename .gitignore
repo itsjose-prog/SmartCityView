@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment (Adjust name if yours is different, e.g. 'env')
+venv/
+env/
+.venv/
+
+# Database (Optional: Keep this if you want to share the DB, remove if you want a fresh DB)
+db.sqlite3
+
+# OS generated files
+.DS_Store
+
+# Earth Engine Keys (If you have any JSON key files, ignore them for security)
+*.json

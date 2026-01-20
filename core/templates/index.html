@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SmartCityView | Urban Intelligence</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* CORE STYLING */
+        body { 
+            background-color: #f8f9fa; 
+            font-family: 'Inter', sans-serif; 
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        /* NAVBAR */
+        .navbar { 
+            background-color: #0f172a; 
+            padding: 0.8rem 1.5rem; 
+            border-bottom: 1px solid #1e293b; 
+        }
+        .navbar-brand { 
+            font-weight: 700; 
+            color: white !important; 
+            font-size: 1.25rem; 
+        }
+        .nav-link { 
+            color: #94a3b8 !important; 
+            font-size: 0.9rem; 
+            font-weight: 500; 
+        }
+        .nav-link.active { 
+            color: #38bdf8 !important; 
+        }
+
+        /* MAIN LAYOUT GRID */
+        .main-container { 
+            display: flex; 
+            flex: 1; 
+            padding: 15px; 
+            gap: 15px; 
+            overflow: hidden; 
+        }
+        
+        /* SIDEBAR PANELS */
+        .sidebar { 
+            background: white; 
+            border-radius: 6px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); 
+            border: 1px solid #e2e8f0; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        .sidebar-left { width: 260px; }
+        .sidebar-right { width: 300px; }
+        
+        .panel-header { 
+            padding: 12px 15px; 
+            font-weight: 600; 
+            font-size: 0.9rem; 
+            color: white; 
+            border-top-left-radius: 6px; 
+            border-top-right-radius: 6px; 
+        }
+        .header-blue { background: #0d6efd; }
+        .header-gray { background: #475569; }
+        
+        .panel-body { 
+            padding: 15px; 
+            flex: 1; 
+            overflow-y: auto; 
+        }
+
+        /* FORM CONTROLS */
+        .filter-label { 
+            font-size: 0.75rem; 
+            color: #64748b; 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            display: block; 
+            margin-bottom: 8px; 
+        }
+        .form-select, .form-control { 
+            font-size: 0.85rem; 
+            border-color: #cbd5e1; 
+            margin-bottom: 15px; 
+        }
+        .form-check { 
+            font-size: 0.9rem; 
+            color: #334155; 
+            margin-bottom: 8px; 
+        }
+        
+        .btn-run { 
+            width: 100%; 
+            border: 1px solid #dc3545; 
+            color: #dc3545; 
+            background: white; 
+            font-weight: 600; 
+            padding: 8px; 
+            margin-top: 10px; 
+            transition: 0.2s; 
+        }
+        .btn-run:hover { 
+            background: #dc3545; 
+            color: white; 
+        }
+
+        /* MAP AREA */
+        .map-container { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            background: white; 
+            border-radius: 6px; 
+            border: 1px solid #e2e8f0; 
+        }
+        .map-header { 
+            background: #1e293b; 
+            color: white; 
+            padding: 10px 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-top-left-radius: 6px; 
+            border-top-right-radius: 6px; 
+        }
+        .badge-area { 
+            background: #0d6efd; 
+            font-size: 0.75rem; 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+        }
+        #map { 
+            flex: 1; 
+            width: 100%; 
+            z-index: 1; 
+        }
+        
+        /* Ensure Search Bar is always on top */
+        .leaflet-control-geocoder { 
+            z-index: 1000 !important; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3); 
+        }
+
+        /* OVERVIEW STATS */
+        .stat-card { margin-bottom: 20px; }
+        .stat-label { 
+            font-size: 0.85rem; 
+            font-weight: 600; 
+            color: #64748b; 
+            display: flex; 
+            justify-content: space-between; 
+        }
+        .stat-value { 
+            font-size: 1.8rem; 
+            font-weight: 400; 
+            color: #0f172a; 
+            line-height: 1.2; 
+        }
+        
+        /* DETECTION LIST */
+        #detection-list { list-style: none; padding: 0; margin-top: 10px; }
+        .detection-item { 
+            padding: 10px; 
+            border-bottom: 1px solid #f1f5f9; 
+            cursor: pointer; 
+            transition: 0.2s; 
+            font-size: 0.85rem; 
+        }
+        .detection-item:hover { 
+            background: #f8fafc; 
+            padding-left: 15px; 
+        }
+        
+        /* PIN MARKERS */
+        .pin-marker { 
+            width: 30px; 
+            height: 30px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            color: white; 
+            border-radius: 50% 50% 50% 0; 
+            transform: rotate(-45deg); 
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3); 
+            border: 2px solid white; 
+        }
+        .pin-marker i { transform: rotate(45deg); font-size: 12px; }
+        .pin-red { background: #dc3545; }
+        .pin-yellow { background: #ffc107; color: black; }
+        .pin-green { background: #198754; }
+
+        /* LOADING SPINNER */
+        #loading { 
+            position: absolute; 
+            top:0; left:0; 
+            width:100%; height:100%; 
+            background:rgba(255,255,255,0.9); 
+            z-index:999; 
+            display:none; 
+            flex-direction:column; 
+            justify-content:center; 
+            align-items:center; 
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid p-0">
+            <a class="navbar-brand" href="#"><i class="fas fa-layer-group"></i> SmartCityView</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link active" href="#">Overview</a>
+                <a class="nav-link" href="#">Map</a>
+                <a class="nav-link" href="#">Reports</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        
+        <div class="sidebar sidebar-left">
+            <div class="panel-header header-blue">Filters</div>
+            <div class="panel-body">
+                
+                <span class="filter-label">Comparison Year</span>
+                <select class="form-select" id="yearSelect">
+                    <option value="2025">2025 vs 2024 (Current)</option>
+                    <option value="2024">2024 vs 2023</option>
+                    <option value="2023">2023 vs 2022</option>
+                </select>
+
+                <span class="filter-label">Type of Change</span>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="checkConst" checked>
+                    <label class="form-check-label">Construction</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="checkDump" checked>
+                    <label class="form-check-label">Dumping</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="checkVeg" checked>
+                    <label class="form-check-label">Vegetation Loss</label>
+                </div>
+
+                <br>
+                <span class="filter-label">Data Source</span>
+                <select class="form-select" id="layerSelect" onchange="toggleLayer()">
+                    <option value="sentinel">Sentinel-2 (10m)</option>
+                    <option value="osm">OpenStreetMap</option>
+                </select>
+
+                <div style="margin-top:auto;">
+                    <button class="btn btn-primary w-100 mb-2" onclick="exportCSV()">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </button>
+                    <button class="btn btn-run" onclick="runAnalysis()">
+                        <i class="fas fa-radar"></i> Run Illegal Detection
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="map-container position-relative">
+            <div class="map-header">
+                <div><i class="fas fa-map"></i> Interactive Map</div>
+                <span class="badge-area">Area: Pilot Neighborhood</span>
+            </div>
+            
+            <div id="loading">
+                <div class="spinner-border text-primary mb-2"></div>
+                <div class="fw-bold">Analyzing Satellite Data...</div>
+            </div>
+
+            <div id="map"></div>
+        </div>
+
+        <div class="sidebar sidebar-right">
+            <div class="panel-header header-gray">Overview</div>
+            <div class="panel-body">
+                
+                <div class="stat-card">
+                    <div class="stat-label">New Constructions <i class="fas fa-building text-primary"></i></div>
+                    <div class="stat-value" id="val-const">0</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Dump Sites Found <i class="fas fa-trash text-warning"></i></div>
+                    <div class="stat-value" id="val-dump">0</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Green Cover Loss <i class="fas fa-tree text-success"></i></div>
+                    <div class="stat-value" id="val-veg">0 sites</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Total New Built Area <i class="fas fa-chart-line text-danger"></i></div>
+                    <div class="stat-value text-success" id="val-area">0 m²</div>
+                </div>
+
+                <hr>
+                
+                <span class="filter-label">Recent Illegal Detections</span>
+                <div id="detection-list-container" style="max-height: 250px; overflow-y: auto;">
+                    <ul id="detection-list">
+                        </ul>
+                    <p id="empty-msg" class="text-muted small mt-2">No detections yet. Click 'Run'.</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+    {% verbatim %}
+    <script>
+        // 1. INITIALIZE MAP
+        var map = L.map('map', { zoomControl: false }).setView([-3.96, 39.55], 13);
+        L.control.zoom({ position: 'topleft' }).addTo(map);
+
+        // Layers
+        var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' });
+        var sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' });
+        sat.addTo(map); // Default Layer
+
+        var markersGroup = L.layerGroup().addTo(map);
+        var globalDetections = [];
+
+        // 2. SEARCH BAR (Explicitly Added)
+        L.Control.geocoder({ defaultMarkGeocode: false, placeholder: 'Search City...' })
+        .on('markgeocode', function(e) { map.fitBounds(e.geocode.bbox); })
+        .addTo(map);
+
+        function toggleLayer() {
+            var val = document.getElementById('layerSelect').value;
+            if(val === 'osm') { map.addLayer(osm); map.removeLayer(sat); }
+            else { map.addLayer(sat); map.removeLayer(osm); }
+        }
+
+        // 3. MAIN ANALYSIS FUNCTION
+        function runAnalysis() {
+            var center = map.getCenter();
+            var year = document.getElementById('yearSelect').value; // Get Year
+            var checks = [];
+            if(document.getElementById('checkConst').checked) checks.push('construction');
+            if(document.getElementById('checkDump').checked) checks.push('dumping');
+            if(document.getElementById('checkVeg').checked) checks.push('vegetation');
+
+            if(checks.length === 0) { alert("Select at least one change type."); return; }
+
+            // Loading State
+            document.getElementById('loading').style.display = 'flex';
+            markersGroup.clearLayers();
+            
+            // Clear List and Stats
+            document.getElementById('detection-list').innerHTML = '';
+            document.getElementById('empty-msg').style.display = 'none';
+            globalDetections = [];
+            document.getElementById('val-const').innerText = '0';
+            document.getElementById('val-dump').innerText = '0';
+            document.getElementById('val-veg').innerText = '0 sites';
+            document.getElementById('val-area').innerText = '0 m²';
+
+            var allPoints = [];
+            var counts = { construction: 0, dumping: 0, vegetation: 0 };
+            var totalBuiltArea = 0;
+
+            var promises = checks.map(mode => {
+                // Pass Year to Backend
+                return fetch(`/api/analyze/?lat=${center.lat}&lon=${center.lng}&mode=${mode}&year=${year}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if(data.points) {
+                            data.points.forEach(pt => {
+                                addDetection(pt.lat, pt.lon, mode);
+                                allPoints.push([pt.lat, pt.lon]);
+                                counts[mode]++;
+                                if (mode === 'construction' && pt.area) { totalBuiltArea += pt.area; }
+                                globalDetections.push({ lat: pt.lat, lon: pt.lon, type: mode });
+                            });
+                        }
+                    });
+            });
+
+            Promise.all(promises).then(() => {
+                document.getElementById('loading').style.display = 'none';
+                
+                // Update Stats
+                animateValue("val-const", 0, counts.construction, 1000);
+                animateValue("val-dump", 0, counts.dumping, 1000);
+                document.getElementById('val-veg').innerText = counts.vegetation + " sites";
+                document.getElementById('val-area').innerText = totalBuiltArea.toLocaleString() + " m²";
+
+                if(allPoints.length > 0) {
+                    map.flyToBounds(allPoints, { padding: [50, 50], duration: 1.5 });
+                } else {
+                    document.getElementById('empty-msg').style.display = 'block';
+                    document.getElementById('empty-msg').innerText = "Clean area. No illegal activities.";
+                }
+            });
+        }
+
+        // 4. ADD DETECTION LOGIC
+        function addDetection(lat, lon, mode) {
+            var cfg = {};
+            if(mode === 'construction') { cfg = { col: 'pin-red', icon: 'fa-building', title: 'Illegal Construction' }; }
+            else if(mode === 'vegetation') { cfg = { col: 'pin-green', icon: 'fa-tree', title: 'Vegetation Loss' }; }
+            else { cfg = { col: 'pin-yellow', icon: 'fa-trash', title: 'Illegal Dumpsite' }; }
+
+            var icon = L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div class="pin-marker ${cfg.col}"><i class="fas ${cfg.icon}"></i></div>`,
+                iconSize: [30, 30], iconAnchor: [15, 30]
+            });
+            var marker = L.marker([lat, lon], { icon: icon }).addTo(markersGroup);
+            
+            // Get Real Address and Populate List
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+            .then(res => res.json())
+            .then(geo => {
+                var place = geo.display_name ? geo.display_name.split(',')[0] : "Identified Zone";
+                marker.bindPopup(`<b>${cfg.title}</b><br>${place}`);
+
+                var li = document.createElement('li');
+                li.className = 'detection-item';
+                li.innerHTML = `<strong>${cfg.title}</strong><small>${place}</small>`;
+                li.onclick = function() {
+                    map.flyTo([lat, lon], 17);
+                    marker.openPopup();
+                };
+                document.getElementById('detection-list').prepend(li);
+            });
+        }
+
+        function exportCSV() {
+            if(globalDetections.length === 0) { alert("Run detection first."); return; }
+            let csvContent = "data:text/csv;charset=utf-8,Type,Latitude,Longitude\n";
+            globalDetections.forEach(row => { csvContent += `${row.type},${row.lat},${row.lon}\n`; });
+            var encodedUri = encodeURI(csvContent);
+            var link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "illegal_detections.csv");
+            document.body.appendChild(link);
+            link.click();
+        }
+
+        function animateValue(id, start, end, duration) {
+            if (start === end) return;
+            var range = end - start;
+            var current = start;
+            var increment = end > start ? 1 : -1;
+            var stepTime = Math.abs(Math.floor(duration / range));
+            var obj = document.getElementById(id);
+            var timer = setInterval(function() {
+                current += increment;
+                obj.innerHTML = current;
+                if (current == end) { clearInterval(timer); }
+            }, stepTime);
+        }
+    </script>
+    {% endverbatim %}
+</body>
+</html>
